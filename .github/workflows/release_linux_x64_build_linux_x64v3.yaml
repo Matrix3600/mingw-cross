@@ -1,4 +1,6 @@
-name: Release Linux x64
+name: Release Linux x64, built on Linux x86-64-v3
+
+# Requires a gnu-cross linux-x64v3 published release
 
 on:
   workflow_dispatch:
@@ -8,22 +10,23 @@ on:
         required: true
         type: string
   push:
-    tags: ['x64-*']
+    tags: ['u26-x64v1-*']
 
 permissions:
   contents: read
 
 env:
+  TOOLCHAIN_HOST: x86_64-unknown-linux-gnu
   TOOLCHAIN_HOST_NAME: linux-x64
   CTNG_SOURCE_DIR: source-tarballs
 
 jobs:
   pre-download:
     name: Pre-download
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v6
         with:
           fetch-depth: 1
           submodules: true
@@ -35,21 +38,21 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: source-tarballs
-          path: "${{ env.CTNG_SOURCE_DIR }}"
+          path: ${{ env.CTNG_SOURCE_DIR }}
           retention-days: 1
 
   build-crosstool-ng:
     name: Build crosstool-NG
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v6
         with:
           fetch-depth: 1
           submodules: true
       - name: Build
         run: |
-          scripts/make crosstool-ng
+          scripts/make_canadian crosstool-ng
       - name: Upload package
         uses: actions/upload-artifact@v7
         with:
@@ -58,9 +61,9 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  make-toolchains:
-    name: Make toolchains
-    runs-on: ubuntu-24.04
+  build:
+    name: Build
+    runs-on: ubuntu-26.04
     needs: [pre-download, build-crosstool-ng]
     strategy:
       fail-fast: true
@@ -71,7 +74,7 @@ jobs:
           - x86_64-w64-mingw32
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v6
         with:
           fetch-depth: 1
           submodules: true
@@ -79,7 +82,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: source-tarballs
-          path: "${{ env.CTNG_SOURCE_DIR }}"
+          path: ${{ env.CTNG_SOURCE_DIR }}
           merge-multiple: true
       - name: Download crosstool-NG
         uses: actions/download-artifact@v8
@@ -88,31 +91,31 @@ jobs:
       - name: Build
         run: |
           ls -l "$CTNG_SOURCE_DIR"
-          scripts/make "${{ matrix.target }}"
+          scripts/make_canadian "${{ env.TOOLCHAIN_HOST }}" "${{ matrix.target }}"
       - name: Upload package
         uses: actions/upload-artifact@v7
         with:
-          name: "${{ env.TOOLCHAIN_HOST_NAME }}.${{ matrix.target }}"
-          path: "*.${{ matrix.target }}.tar.xz*"
+          name: ${{ env.TOOLCHAIN_HOST_NAME }}_${{ matrix.target }}
+          path: "*_${{ matrix.target }}.tar.xz*"
           if-no-files-found: error
           retention-days: 1
 
   release:
     name: Release
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
-    needs: [make-toolchains]
+    needs: [build]
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v6
         with:
           fetch-depth: 1
       - name: Download packages
         uses: actions/download-artifact@v8
         with:
           path: release
-          pattern: "${{ env.TOOLCHAIN_HOST_NAME }}.*-*-*"
+          pattern: "${{ env.TOOLCHAIN_HOST_NAME }}_*-*-*"
           merge-multiple: true
       - name: Create release
         env:
