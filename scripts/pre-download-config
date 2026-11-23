@@ -7,4 +7,4 @@
 # package supported by crosstool-NG is used.
 #
 gmp-*.tar.xz | https://ftpmirror.gnu.org/gmp
-isl-*.tar.xz | https://libisl.sourceforge.io
+isl-*.tar.xz | https://downloads.sourceforge.net/sourceforge/libisl
