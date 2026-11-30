@@ -1,0 +1,17 @@
+diff --git a/packages/zstd/1.6.0/chksum b/packages/zstd/1.6.0/chksum
+new file mode 100644
+index 00000000..177e47bf
+--- /dev/null
++++ b/packages/zstd/1.6.0/chksum
+@@ -0,0 +1,4 @@
++md5 zstd-1.6.0.tar.gz b9ed8b476cd65a9c0122d630684237fc
++sha1 zstd-1.6.0.tar.gz b59b19019cc292b98850732e72538d8a0cc580f0
++sha256 zstd-1.6.0.tar.gz 2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8
++sha512 zstd-1.6.0.tar.gz 1f0cff634c27ab066621ceeed359479f7e8a7dfe70f23076c04adb03271704b89293f9f78f7ce94485e969bcb04270c2700eaeb12b3dd32ba957c000236b3c32
+diff --git a/packages/zstd/1.6.0/version.desc b/packages/zstd/1.6.0/version.desc
+new file mode 100644
+index 00000000..8b137891
+--- /dev/null
++++ b/packages/zstd/1.6.0/version.desc
+@@ -0,0 +1 @@
++
