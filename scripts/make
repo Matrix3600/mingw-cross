@@ -5,10 +5,43 @@
 
 set -e -o pipefail
 
-. "$(dirname "$0")/tools/common.sh"
+. "$(dirname -- "$0")/tools/common.sh"
 
 
-function install_packages()
+function main
+{
+	if [ $# -gt 1 ]; then
+		echo "[ERROR] Too many arguments." >&2
+		exit 1
+	fi
+
+	local TARGET="$1"
+
+	if [ -z "$TARGET" ]; then
+		echo "[ERROR] Target is missing." >&2
+		exit 1
+	fi
+
+	if [[ $TARGET != "crosstool-ng" && ! -f "targets/${TARGET}/config" ]]; then
+		echo "[ERROR] Target not supported (${TARGET})." >&2
+		exit 1
+	fi
+
+	install_packages
+
+	if [ ! -f "crosstool-ng.tar.xz" ]; then
+		build_crosstool_ng
+	fi
+
+	if [ "$TARGET" != "crosstool-ng" ]; then
+		make_toolchain "$TARGET"
+	fi
+
+	echo -e "\nDone.\n"
+}
+
+
+function install_packages
 {
 	local packages="\
 		autoconf \
@@ -38,7 +71,7 @@ function install_packages()
 }
 
 
-function build_target()
+function make_toolchain
 {
 	local TARGET="$1"
 
@@ -119,26 +152,4 @@ function build_target()
 }
 
 
-TARGET=$1
-
-if [ -z "$TARGET" ]; then
-	echo "[ERROR] Target is missing." >&2
-	exit 1
-fi
-
-if [[ $TARGET != "crosstool-ng" && ! -f "targets/${TARGET}/config" ]]; then
-	echo "[ERROR] Target not supported (${TARGET})." >&2
-	exit 1
-fi
-
-install_packages
-
-if [ ! -f "crosstool-ng.tar.xz" ]; then
-	build_crosstool_ng
-fi
-
-if [ "$TARGET" != "crosstool-ng" ]; then
-	build_target "$TARGET"
-fi
-
-echo -e "\nDone.\n"
+main "$@"

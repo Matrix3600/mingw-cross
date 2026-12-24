@@ -4,7 +4,63 @@
 
 set -e -o pipefail
 
-. "$(dirname "$0")/tools/common.sh"
+. "$(dirname -- "$0")/tools/common.sh"
+
+
+function main
+{
+	if [ $# -gt 2 ]; then
+		echo "[ERROR] Too many arguments." >&2
+		exit 1
+	fi
+
+	local HOST TARGET
+	if [ $# -eq 1 ]; then
+		HOST=""
+		TARGET=$1
+	else
+		HOST=$1
+		TARGET=$2
+	fi
+
+	if [[ -z $HOST && $TARGET != "crosstool-ng" ]]; then
+		echo "[ERROR] Host is missing." >&2
+		exit 1
+	fi
+
+	if [ -z "$TARGET" ]; then
+		echo "[ERROR] Target is missing." >&2
+		exit 1
+	fi
+
+	if [[ $TARGET != "crosstool-ng" && ! -f "targets/${TARGET}/config" ]]; then
+		echo "[ERROR] Target not supported (${TARGET})." >&2
+		exit 1
+	fi
+
+	if [ "$HOST" == "$TARGET" ]; then
+		echo "[ERROR] Target and host are identical." >&2
+		exit 1
+	fi
+
+	HOST_TOOLCHAIN_NAME=""
+
+	install_packages
+
+	if [ "$TARGET" != "crosstool-ng" ]; then
+		get_host_toolchain "$HOST"
+	fi
+
+	if [ ! -f "crosstool-ng.tar.xz" ]; then
+		build_crosstool_ng
+	fi
+
+	if [ "$TARGET" != "crosstool-ng" ]; then
+		make_toolchain "$HOST" "$TARGET"
+	fi
+
+	echo -e "\nDone.\n"
+}
 
 
 #
@@ -14,7 +70,7 @@ set -e -o pipefail
 #
 # Rename conflicting filenames in include directives.
 #
-function rename_includes()
+function rename_includes
 {
 	if [ -n "$2" ]; then
 		local pattern=""
@@ -31,7 +87,7 @@ function rename_includes()
 #
 # Rename conflicting files.
 #
-function rename_files_windows()
+function rename_files_windows
 {
 	local rename_file_list="\
 		netfilter/xt_connmark \
@@ -61,7 +117,7 @@ function rename_files_windows()
 }
 
 
-function install_packages()
+function install_packages
 {
 	local packages="\
 		7zip \
@@ -92,7 +148,7 @@ function install_packages()
 }
 
 
-function get_host_toolchain()
+function get_host_toolchain
 {
 	# Output: HOST_TOOLCHAIN_NAME
 
@@ -161,7 +217,7 @@ function get_host_toolchain()
 }
 
 
-function build_target()
+function make_toolchain
 {
 	local HOST="$1"
 	local TARGET="$2"
@@ -281,48 +337,4 @@ function build_target()
 }
 
 
-if [ "$#" -eq 1 ]; then
-	HOST=""
-	TARGET=$1
-else
-	HOST=$1
-	TARGET=$2
-fi
-
-if [[ -z $HOST && $TARGET != "crosstool-ng" ]]; then
-	echo "[ERROR] Host is missing." >&2
-	exit 1
-fi
-
-if [ -z "$TARGET" ]; then
-	echo "[ERROR] Target is missing." >&2
-	exit 1
-fi
-
-if [[ $TARGET != "crosstool-ng" && ! -f "targets/${TARGET}/config" ]]; then
-	echo "[ERROR] Target not supported (${TARGET})." >&2
-	exit 1
-fi
-
-if [ "$HOST" == "$TARGET" ]; then
-	echo "[ERROR] Target and host are identical." >&2
-	exit 1
-fi
-
-HOST_TOOLCHAIN_NAME=""
-
-install_packages
-
-if [ "$TARGET" != "crosstool-ng" ]; then
-	get_host_toolchain "$HOST"
-fi
-
-if [ ! -f "crosstool-ng.tar.xz" ]; then
-	build_crosstool_ng
-fi
-
-if [ "$TARGET" != "crosstool-ng" ]; then
-	build_target "$HOST" "$TARGET"
-fi
-
-echo -e "\nDone.\n"
+main "$@"

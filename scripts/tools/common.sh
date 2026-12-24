@@ -6,7 +6,7 @@ CROSS_MINGW_URL="https://github.com/Matrix3600"
 CROSS_MINGW_VER="20261116"
 
 
-function build_crosstool_ng()
+function build_crosstool_ng
 {
 	sudo rm -rf crosstool-ng
 	mkdir crosstool-ng
@@ -41,7 +41,7 @@ function build_crosstool_ng()
 }
 
 
-function get_build_machine_type()
+function get_build_machine_type
 {
 	if [ "$OS" == "Windows_NT" ]; then
 		local system="win"
@@ -64,7 +64,7 @@ function get_build_machine_type()
 }
 
 
-function get_host_type()
+function get_host_type
 {
 	local host="$1"
 
@@ -86,7 +86,7 @@ function get_host_type()
 }
 
 
-function show_progress_message()
+function show_progress_message
 {
 	echo
 	echo "***"

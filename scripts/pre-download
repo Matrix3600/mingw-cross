@@ -2,18 +2,94 @@
 
 set -e -o pipefail
 
-. "$(dirname "$0")/tools/common.sh"
-
+. "$(dirname -- "$0")/tools/common.sh"
 
 PACKAGES_DIR="builder/packages"
 CT_VERIFY_DOWNLOAD_DIGEST_ALG="sha512"
+
+
+function main
+{
+	if [ $# -gt 1 ]; then
+		echo "[ERROR] Too many arguments." >&2
+		exit 1
+	fi
+
+	local DEST_DIR="$1"
+	if [ -z "$DEST_DIR" ]; then
+		DEST_DIR="source-tarballs"
+	fi
+
+	mkdir -p "$DEST_DIR"
+	if [ ! -d "$DEST_DIR" ]; then
+		echo "[ERROR] Directory not found ($DEST_DIR)" >&2
+		exit 1
+	fi
+
+	install_packages
+
+	pushd builder
+
+	# Patch crosstool-NG
+	git clean -fdx
+	git reset --hard HEAD
+	if [ -d "../patches" ]; then
+		find "../patches" -type f -name "*.patch" -print0 | sort -z | \
+			while IFS= read -r -d '' file; do
+				echo "*** ${file#../patches/}"
+				patch -Np1 -i "$file"
+			done
+	fi
+
+	popd
+
+	local config_file="pre-download-config"
+	local script_dir
+	script_dir=$(cd -- "$(dirname -- "$0")" &>/dev/null && pwd)
+
+	if [ ! -f "$script_dir/$config_file" ]; then
+		echo "[ERROR] Configuration file not found ($script_dir/$config_file)" >&2
+		exit 2
+	fi
+
+	export LC_ALL=""
+	export LC_COLLATE="C"
+	export LC_CTYPE="C"
+
+	while IFS= read -r line <&3
+	do
+		local line="${line%%#*}"	# Remove comments
+		line=$(trim "$line")
+
+		if [ -n "$line" ]; then
+			IFS="|" read -r package_name mirrors <<< "$line"
+			package_name=$(trim "$package_name")
+
+			local re="^(.+)-([^-]+)(\.tar\..+)$"
+			if [[ ! $package_name =~ $re ]]; then
+				echo "[ERROR] Invalid package name (${package_name})" >&2
+				exit 3
+			fi
+			local package="${BASH_REMATCH[1]}"
+			local version="${BASH_REMATCH[2]}"
+			local ext="${BASH_REMATCH[3]}"
+			if [[ ! $version =~ ^[[:alnum:]_.]+$ ]]; then
+				version=$(get_package_version "$package" "$version")
+			fi
+			local filename="${package}-${version}${ext}"
+
+			download_package "$DEST_DIR" "$mirrors" "$filename" "${package}/${version}"
+		fi
+	done 3<"$script_dir/$config_file"
+}
+
 
 #
 # Verify the file against a known digest.
 #
 # CT_DoVerifyDigest <local-file-path> <package-directory>
 #
-function CT_DoVerifyDigest()
+function CT_DoVerifyDigest
 {
 	local path="$1"
 	local file="${path##*/}"
@@ -51,7 +127,8 @@ function CT_DoVerifyDigest()
 #
 # get_package_version <package-name> <version-pattern>
 #
-function get_package_version() {
+function get_package_version
+{
 	local package_name="$1"
 	local pattern="$2"
 	local pkgdir="${PACKAGES_DIR}/${package_name}"
@@ -78,7 +155,8 @@ function get_package_version() {
 }
 
 
-function trim() {
+function trim
+{
 	local var="$1"
 	# Remove leading whitespace characters
 	var="${var#"${var%%[![:space:]]*}"}"
@@ -88,7 +166,7 @@ function trim() {
 }
 
 
-function install_packages()
+function install_packages
 {
 	local packages="git patch wget"
 	sudo apt-get update
@@ -96,7 +174,7 @@ function install_packages()
 }
 
 
-function download_package()
+function download_package
 {
 	local dest_dir="$1"
 	local mirrors="$2"
@@ -108,7 +186,8 @@ function download_package()
 		for mirror in $mirrors; do
 			echo "From ${mirror}"
 			local url="${mirror%/}/${filename}"
-			if wget -nv -T 120 --tries=5 -nc --progress=dot:binary -P "$dest_dir" "$url" && \
+			if wget -nv -T 120 --tries=5 -nc -P "$dest_dir" "$url" \
+						--progress=dot:binary && \
 					CT_DoVerifyDigest "${dest_dir}/${filename}" "$pkg_subdir" ; then
 				success=true
 				break
@@ -122,70 +201,4 @@ function download_package()
 }
 
 
-DEST_DIR=$1
-if [ -z "$DEST_DIR" ]; then
-	DEST_DIR="source-tarballs"
-fi
-
-mkdir -p "$DEST_DIR"
-if [ ! -d "$DEST_DIR" ]; then
-	echo "[ERROR] Directory not found ($DEST_DIR)" >&2
-	exit 1
-fi
-
-install_packages
-
-pushd builder
-
-# Patch crosstool-NG
-git clean -fdx
-git reset --hard HEAD
-if [ -d "../patches" ]; then
-	find "../patches" -type f -name "*.patch" -print0 | sort -z | \
-		while IFS= read -r -d '' file; do
-			echo "*** ${file#../patches/}"
-			patch -Np1 -i "$file"
-		done
-fi
-
-popd
-
-config_file="pre-download-config"
-script_dir=$(cd -- "$(dirname -- "$0")" &>/dev/null && pwd)
-
-if [ ! -f "$script_dir/$config_file" ]; then
-	echo "[ERROR] Configuration file not found ($script_dir/$config_file)" >&2
-	exit 2
-fi
-
-export LC_ALL=""
-export LC_COLLATE="C"
-export LC_CTYPE="C"
-
-while IFS= read -r line <&3
-do
-	line=${line%%#*}	# Remove comments
-	line=$(trim "$line")
-
-	if [ -n "$line" ]; then
-		IFS="|" read -r package_name mirrors <<< "$line"
-		package_name=$(trim "$package_name")
-
-		re="^(.+)-([^-]+)(\.tar\..+)$"
-		if [[ ! $package_name =~ $re ]]; then
-			echo "[ERROR] Invalid package name (${package_name})" >&2
-			exit 3
-		fi
-		package=${BASH_REMATCH[1]}
-		version=${BASH_REMATCH[2]}
-		ext=${BASH_REMATCH[3]}
-		if [[ ! $version =~ ^[[:alnum:]_.]+$ ]]; then
-			version=$(get_package_version "$package" "$version")
-		fi
-		filename="${package}-${version}${ext}"
-
-		download_package "$DEST_DIR" "$mirrors" "$filename" "${package}/${version}"
-	fi
-done 3<"$script_dir/$config_file"
-
-exit 0
+main "$@"
