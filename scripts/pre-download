@@ -2,7 +2,9 @@
 
 set -e -o pipefail
 
-. "$(dirname -- "$0")/tools/common.sh"
+SCRIPT_DIR=$(realpath -- "${BASH_SOURCE[0]}")
+SCRIPT_DIR="${SCRIPT_DIR%/*}"
+. "${SCRIPT_DIR}/tools/common.sh"
 
 PACKAGES_DIR="builder/packages"
 CT_VERIFY_DOWNLOAD_DIGEST_ALG="sha512"
@@ -22,7 +24,7 @@ function main
 
 	mkdir -p "$DEST_DIR"
 	if [ ! -d "$DEST_DIR" ]; then
-		echo "[ERROR] Directory not found ($DEST_DIR)" >&2
+		echo "[ERROR] Directory not found (${DEST_DIR})" >&2
 		exit 1
 	fi
 
@@ -44,11 +46,9 @@ function main
 	popd
 
 	local config_file="pre-download-config"
-	local script_dir
-	script_dir=$(cd -- "$(dirname -- "$0")" &>/dev/null && pwd)
 
-	if [ ! -f "$script_dir/$config_file" ]; then
-		echo "[ERROR] Configuration file not found ($script_dir/$config_file)" >&2
+	if [ ! -f "${SCRIPT_DIR}/${config_file}" ]; then
+		echo "[ERROR] Configuration file not found (${SCRIPT_DIR}/${config_file})" >&2
 		exit 2
 	fi
 
@@ -80,7 +80,7 @@ function main
 
 			download_package "$DEST_DIR" "$mirrors" "$filename" "${package}/${version}"
 		fi
-	done 3<"$script_dir/$config_file"
+	done 3<"${SCRIPT_DIR}/${config_file}"
 }
 
 

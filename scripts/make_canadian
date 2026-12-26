@@ -4,7 +4,9 @@
 
 set -e -o pipefail
 
-. "$(dirname -- "$0")/tools/common.sh"
+SCRIPT_DIR=$(realpath -- "${BASH_SOURCE[0]}")
+SCRIPT_DIR="${SCRIPT_DIR%/*}"
+. "${SCRIPT_DIR}/tools/common.sh"
 
 
 function main
