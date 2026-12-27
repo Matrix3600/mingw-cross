@@ -34,21 +34,7 @@ export PATH="/opt/x-tools/<target>/bin:$PATH"
 
 ## How to build
 
-Fork this project, activate Github Actions for the repository, and create a new tag for the release:
-
-```
-git tag <tag_name>
-git push origin <tag_name>
-```
-This builds the files and creates a draft release.
-
-The host architecture (on which the toolchains run) depends on the beginning of the tag name:
-- "x64-" for Linux x86-64
-- "arm64-" for Linux ARM64
-
-Otherwise you can also publish a release directly.
-
-Or build manually for your machine's architecture:
+To build for your machine's architecture:
 ```
 scripts/make <target>
 ```
