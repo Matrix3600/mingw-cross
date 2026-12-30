@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
 CROSS_GNU_URL="https://github.com/Matrix3600"
-CROSS_GNU_VER="20261226"
+CROSS_GNU_VER="20261231"
 CROSS_MINGW_URL="https://github.com/Matrix3600"
-CROSS_MINGW_VER="20261226"
+CROSS_MINGW_VER="20261231"
 
 
 function build_crosstool_ng
