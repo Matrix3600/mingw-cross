@@ -178,7 +178,7 @@ function get_host_toolchain
 
 	local toolchain_name=""
 	for build_type in $build_types; do
-		local name="${build_type}_${HOST}.tar.xz"
+		local name="${build_type}.${HOST}.tar.xz"
 		if [ -f "$name" ]; then
 			toolchain_name=$name
 			break
@@ -187,7 +187,7 @@ function get_host_toolchain
 	if [ -z "$toolchain_name" ]; then
 		for build_type in $build_types; do
 			local arch="${build_type##*-}"
-			local name="${build_type}_${HOST}.tar.xz"
+			local name="${build_type}.${HOST}.tar.xz"
 			local url=""
 			case $HOST in
 			*-gnu)
@@ -315,13 +315,13 @@ function make_toolchain
 	sudo chown -R root:0 ${TARGET}
 
 	if [[ $host_type =~ win-* ]]; then
-		local name="${host_type}_${TARGET}.7z"
+		local name="${host_type}.${TARGET}.7z"
 
 		show_progress_message "Creating \"${name}\""
 
 		7z a -mx9 "../${name}" "${TARGET}"
 	else
-		local name="${host_type}_${TARGET}.tar.xz"
+		local name="${host_type}.${TARGET}.tar.xz"
 
 		show_progress_message "Creating \"${name}\""
 

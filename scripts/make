@@ -137,7 +137,7 @@ function make_toolchain
 			host_type="linux-x64v${BASH_REMATCH[1]}"
 		fi
 	fi
-	local name="${host_type}_${TARGET}.tar.xz"
+	local name="${host_type}.${TARGET}.tar.xz"
 
 	show_progress_message "Creating \"${name}\""
 
