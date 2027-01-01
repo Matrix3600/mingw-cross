@@ -166,6 +166,8 @@ function get_host_toolchain
 		;;
 	esac
 
+	show_progress_message "Searching for the host toolchain"
+
 	local build_types="$build"
 	if [[ $build == "linux-x64" && $HOST == "x86_64-unknown-linux-gnu" ]]; then
 		# Host=generic x86-64, build=x86-64 level > 1.
@@ -180,6 +182,7 @@ function get_host_toolchain
 	for build_type in $build_types; do
 		local name="${build_type}.${HOST}.tar.xz"
 		if [ -f "$name" ]; then
+			echo "A previously built local toolchain was found."
 			toolchain_name=$name
 			break
 		fi
@@ -191,19 +194,21 @@ function get_host_toolchain
 			local url=""
 			case $HOST in
 			*-gnu)
-				url="${CROSS_GNU_URL}/gnu-cross/releases/download/${arch}-${CROSS_GNU_VER}/${name}"
+				url="${CROSS_GNU_URL}/gnu-cross/releases/download/${arch}-${CROSS_GNU_VER}"
 				;;
 			*-mingw32)
-				url="${CROSS_MINGW_URL}/mingw-cross/releases/download/${arch}-${CROSS_MINGW_VER}/${name}"
+				url="${CROSS_MINGW_URL}/mingw-cross/releases/download/${arch}-${CROSS_MINGW_VER}"
 				;;
 			*)
 				echo "[ERROR] Host not supported (${HOST})." >&2
 				return 1
 				;;
 			esac
-			if ! wget -nv -nc -T 120 --tries=20 "$url"; then
+			if ! wget -nv -nc -T 120 --tries=20 "${url}/${name}"; then
 				continue
 			fi
+			echo "The required toolchain was downloaded from"
+			echo "${url}"
 			toolchain_name=$name
 			break
 		done
