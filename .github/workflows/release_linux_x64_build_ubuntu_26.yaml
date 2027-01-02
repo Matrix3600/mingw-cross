@@ -90,6 +90,7 @@ jobs:
           name: crosstool-ng
       - name: Build
         run: |
+          echo "*** Source tarballs"
           ls -l "$CTNG_SOURCE_DIR"
           scripts/make_canadian "${{ env.TOOLCHAIN_HOST }}" "${{ matrix.target }}"
       - name: Upload package

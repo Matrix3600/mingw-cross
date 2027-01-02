@@ -40,17 +40,12 @@ function main
 		exit 1
 	fi
 
-	if [ "$HOST" == "$TARGET" ]; then
-		echo "[ERROR] Target and host are identical." >&2
-		exit 1
-	fi
-
-	HOST_TOOLCHAIN_NAME=""
+	BUILD_TOOLCHAIN_NAME=""
 
 	install_packages
 
 	if [ "$TARGET" != "crosstool-ng" ]; then
-		get_host_toolchain "$HOST"
+		get_build_toolchain "$HOST"
 	fi
 
 	if [ ! -f "crosstool-ng.tar.xz" ]; then
@@ -150,9 +145,9 @@ function install_packages
 }
 
 
-function get_host_toolchain
+function get_build_toolchain
 {
-	# Output: HOST_TOOLCHAIN_NAME
+	# Output: BUILD_TOOLCHAIN_NAME
 
 	local HOST="$1"
 
@@ -166,7 +161,7 @@ function get_host_toolchain
 		;;
 	esac
 
-	show_progress_message "Searching for the host toolchain"
+	show_progress_message "Searching for the build toolchain"
 
 	local build_types="$build"
 	if [[ $build == "linux-x64" && $HOST == "x86_64-unknown-linux-gnu" ]]; then
@@ -218,9 +213,9 @@ function get_host_toolchain
 		return 1
 	fi
 
-	echo "Host toolchain: ${toolchain_name}"
+	echo "Build toolchain: ${toolchain_name}"
 
-	HOST_TOOLCHAIN_NAME=$toolchain_name
+	BUILD_TOOLCHAIN_NAME=$toolchain_name
 }
 
 
@@ -272,8 +267,8 @@ function make_toolchain
 	cat .config
 	echo -e "\n******\n"
 
-	# Install the host toolchain
-	tar -xf "../${HOST_TOOLCHAIN_NAME}"
+	# Install the build toolchain
+	tar -xf "../${BUILD_TOOLCHAIN_NAME}"
 
 	(
 		export PATH="$(pwd)/${HOST}/bin:$PATH"
